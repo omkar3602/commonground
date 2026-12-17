@@ -1,30 +1,47 @@
 # CommonGround
 
-Meet people nearby, or at the same event, who share your interests. Chat opens only when both people wave.
+A phone app for meeting people nearby, or at the same event, who share your interests. Chat opens only when both
+people wave.
 
-**Status: in progress.** The database core works: rough-location grid, ranking, events, waves, matches, messages and
-blocking. Still to come: meaning-based interest similarity from a language model, the HTTP and WebSocket API, rate
-limits, and the phone app.
+**Status:** the API and app work end to end in a browser. Not yet tried on a real phone, and not deployed.
 
 ## How it works
 
-- **Location:** positions are snapped to a cell about 500 m across, meant to happen on the phone, and distances are
-  measured between cell centres. The schema has no field for an exact position. You only see others while you are
-  visible yourself, and visibility lasts four hours at most.
-- **Ranking:** each of your interests is paired with the closest one the other person has. Rare interests count more
-  than common ones, and nearer people rank higher. Similar pairs are stored, so a search makes no model call.
-- **Safety:** you can only wave at someone near you, at your event, or who waved first. Blocking removes the chat and
-  hides both people from each other.
+- **Location:** the phone turns its position into a cell about 500 m across and sends only the cell. Distances are
+  measured between cell centres, and the database has no field for an exact position. You see others only while you
+  are visible yourself, for four hours at most.
+- **Matching by meaning:** a small language model (all-MiniLM-L6-v2, running in the API process) compares each new
+  interest with the existing ones once, and similar pairs are stored. So "bouldering" finds "rock climbing", and a
+  search makes no model call. Rare interests count more than common ones, and nearer people rank higher.
+- **The similarity cutoff (0.6)** comes from 50 hand-labelled pairs (`scripts/calibrate.py`): it accepted no wrong
+  pair and found 52% of the similar ones. Lower cutoffs let in "rock climbing / rock music". The set is small and was
+  also used to pick the cutoff, so expect worse on new interests.
+- **Live chat:** messages are saved in Postgres and pushed over WebSockets. Redis passes them between API processes,
+  so two people can be connected to different ones.
+- **Safety:** you can wave only at someone near you, at your event, or who waved first. Blocking removes the chat and
+  hides both people from each other. Waves, moves, joins, messages and sign-ups are rate-limited.
 
-## Run the core
+Stack: React Native (Expo), FastAPI, PostgreSQL 17, Redis, ONNX Runtime, k6.
 
-Needs PostgreSQL 17. It uses its own server on port 5433, with data in `.local/pg`.
+## Run
+
+Needs PostgreSQL 17, Node, a `.venv` with `server/requirements.lock`, `redis-server` and `redis-cli` in `.local/bin`,
+and the model's `tokenizer.json` and `model_qint8_arm64.onnx` in `.local/model`. Postgres runs on port 5433 and Redis
+on 6390, both only for this project.
 
 ```bash
-./scripts/db.sh start
-./scripts/db.sh load commonground
-./scripts/db.sh psql -d commonground -v ON_ERROR_STOP=1 -f server/tests/rules.sql   # rolls back
-python -m pytest server/tests
+./scripts/dev.sh          # then press w for the browser
+./scripts/dev.sh phone    # then scan the QR code with a phone on the same Wi-Fi (Expo Go)
+```
+
+## Test
+
+With Postgres and Redis running (`scripts/db.sh start`, `scripts/redis.sh start`):
+
+```bash
+.venv/bin/python -m pytest server/tests       # includes two API processes talking to each other
+./scripts/db.sh psql -d commonground -v ON_ERROR_STOP=1 -f server/tests/rules.sql
+(cd mobile && npm run check)
 ```
 
 ## Speed
@@ -41,3 +58,8 @@ shared one 8 GB M2 laptop, 45 seconds per rate, no failed requests:
 
 About 100 requests a second is the comfortable limit on this machine. The people are simulated, so this says nothing
 about how good the matches are.
+
+## Before real users
+
+Accounts live on one phone and can't be recovered, age is self-declared, nobody reviews reports or interest names yet,
+and there are no notifications while the app is closed.

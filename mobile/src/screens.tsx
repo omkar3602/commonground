@@ -31,7 +31,7 @@ export function SignUp({ onDone }: { onDone: () => void }) {
       <Field label="About you (optional)" value={bio} onChangeText={setBio} maxLength={200} multiline />
       <View style={s.row}>
         <Text style={[s.body, { flex: 1 }]}>I’m 18 or older</Text>
-        <Switch accessibilityLabel="I’m 18 or older" value={adult} onValueChange={setAdult} trackColor={{ true: c.accent }} />
+        <Switch accessibilityLabel="I’m 18 or older" value={adult} onValueChange={setAdult} trackColor={{ true: c.accent, false: "#A9B8B1" }} />
       </View>
       {!!error && <Note bad>{error}</Note>}
       <Button title="Get started" onPress={go} busy={busy} disabled={!name.trim() || !split(likes).length || !adult} />
