@@ -19,7 +19,7 @@ def servers():
     subprocess.run([f"{BIN}/dropdb", *PG, "--if-exists", "--force", "commonground_test"], check=True)
     subprocess.run([ROOT / "scripts/db.sh", "load", "commonground_test"], check=True, capture_output=True)
     subprocess.run([ROOT / ".local/bin/redis-cli", "-p", "6390", "-n", "15", "flushdb"], check=True, capture_output=True)
-    env = {**os.environ, "CG_DB": "postgresql://commonground@127.0.0.1:5433/commonground_test", "CG_REDIS": "redis://127.0.0.1:6390/15"}
+    env = {**os.environ, "CG_DB": "postgresql://commonground@127.0.0.1:5433/commonground_test", "CG_REDIS": "redis://127.0.0.1:6390/15", "CG_PUSH": "off"}
     procs = [subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--app-dir", str(ROOT / "server"),
                                "--port", u[-4:], "--log-level", "warning"], env=env) for u in (A, B)]
     try:
@@ -142,3 +142,21 @@ def test_related_interests():
     assert similarity("skateboarding", "paddleboarding", 0.7) == 0        # the model is wrong about this one
     assert similarity("espresso tasting", "espresso", 0.8) == 0.8         # something a person typed: the model decides
     assert similarity("espresso tasting", "chess", 0.2) == 0
+
+
+def test_push_token_and_online_flag(servers):
+    a = person(A, "Pia", ["tea"])
+    assert a.put("/me/push", json={"token": "ExponentPushToken[abc_123-XYZ]"}).status_code == 204
+    assert a.put("/me/push", json={"token": "https://evil.example/hook"}).status_code == 422
+    assert a.put("/me/push", json={"token": None}).status_code == 204
+    online = lambda: subprocess.run([ROOT / ".local/bin/redis-cli", "-p", "6390", "-n", "15", "exists", f"cg:online:{a.uid}"],  # noqa: E731
+                                    capture_output=True, text=True).stdout.strip()
+
+    async def check():
+        ws = await _listen(A, a.token)
+        await asyncio.sleep(0.2)
+        seen = online()
+        await ws.close()
+        await asyncio.sleep(0.3)
+        return seen, online()
+    assert asyncio.run(check()) == ("1", "0")      # online while connected, not after

@@ -1,0 +1,32 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env: {POSTGRES_USER: commonground, POSTGRES_HOST_AUTH_METHOD: trust}
+        ports: ["5433:5432"]
+      redis:
+        image: redis:8
+        ports: ["6390:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get install -y postgresql-client redis-tools
+      - run: mkdir -p .local/bin && ln -s "$(which redis-cli)" .local/bin/redis-cli
+      - run: python -m venv .venv && .venv/bin/pip install -r server/requirements.lock
+      - run: cd server && PG_BIN=/usr/bin ../.venv/bin/python -m pytest -q tests
+  mobile:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: mobile}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json}
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run check
+      - run: npx expo-doctor

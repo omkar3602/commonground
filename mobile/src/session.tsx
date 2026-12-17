@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { api, connect, loadToken, Me, Msg, Person, saveToken } from './api';
+import { registerForPush } from './notifications';
 import { buzz } from './ui';
 
 type Session = { state: 'loading' | 'out' | 'in' | 'offline'; me: Me | null; tick: number; incoming: Msg | null; news: number; start: () => Promise<void>; refreshMe: () => Promise<void>; signedOut: () => Promise<void>; seen: () => void };
@@ -18,6 +19,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try { await refreshMe(); setState('in'); } catch (e: any) { if (e.status === 401) await signedOut(); else setState('offline'); }
   }, [refreshMe, signedOut]);
   useEffect(() => { start(); }, [start]);
+  useEffect(() => { if (state === 'in') registerForPush(); }, [state]);
   useEffect(() => {
     if (state !== 'in') return;
     return connect((p) => {

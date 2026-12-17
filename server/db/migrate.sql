@@ -6,3 +6,5 @@ CREATE TABLE IF NOT EXISTS photos (
     user_id uuid NOT NULL UNIQUE REFERENCES users ON DELETE CASCADE,
     jpeg    bytea NOT NULL CHECK (length(jpeg) < 400000)
 );
+-- The phone's Expo push token, for notifications when the app isn't open. Cleared on sign-out or when Expo says it's dead.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS push_token text CHECK (push_token IS NULL OR push_token ~ '^Expo(nent)?PushToken\[[A-Za-z0-9_-]+\]$');

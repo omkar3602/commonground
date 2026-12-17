@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 import asyncpg
+import httpx
 import redis.asyncio as aioredis
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
@@ -125,8 +126,29 @@ async def limit(what: str, who, most: int, seconds: int = 3600):
         raise HTTPException(429, "too many, try again later")
 
 
+# What a notification says. Deliberately vague: names and message text never leave the server through Expo.
+NOTICE = {"wave": "Someone nearby waved at you", "match": "You have a new match", "message": "You have a new message"}
+EXPO = "https://exp.host/--/api/v2/push/send"
+
+
 async def push(to, event: dict):
     await app.state.redis.publish(CHANNEL, json.dumps({"to": str(to), "event": event}, default=str))
+    if event["type"] in NOTICE and not await app.state.redis.exists(f"cg:online:{to}"):
+        asyncio.create_task(_notify(to, event["type"]))
+
+
+async def _notify(to, kind):
+    """A phone notification for someone not connected right now. Failures are logged, never raised."""
+    token = await app.state.pool.fetchval("SELECT push_token FROM users WHERE id = $1", to)
+    if not token or os.environ.get("CG_PUSH") == "off":
+        return
+    try:
+        async with httpx.AsyncClient(timeout=10) as http:
+            r = await http.post(EXPO, json={"to": token, "title": "CommonGround", "body": NOTICE[kind], "sound": "default", "data": {"type": kind}})
+        if r.json().get("data", {}).get("details", {}).get("error") == "DeviceNotRegistered":
+            await app.state.pool.execute("UPDATE users SET push_token = NULL WHERE id = $1 AND push_token = $2", to, token)
+    except Exception:
+        log.warning("push notification failed", exc_info=True)
 
 
 Text = lambda n: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=n)]  # noqa: E731
@@ -249,6 +271,16 @@ async def photo(photo_id: UUID):
     if jpeg is None:
         raise HTTPException(404, "not available")
     return Response(jpeg, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+
+
+class PushToken(BaseModel):
+    token: str | None = Field(default=None, max_length=200, pattern=r"^Expo(nent)?PushToken\[[A-Za-z0-9_-]+\]$")
+
+
+@app.put("/me/push", status_code=204)
+async def set_push(body: PushToken, me: Me):
+    """The phone's Expo push token; null turns notifications off."""
+    await app.state.pool.execute("UPDATE users SET push_token = $2 WHERE id = $1", me, body.token)
 
 
 @app.delete("/me", status_code=204)
@@ -416,6 +448,12 @@ async def live(ws: WebSocket):
         return
     mine = app.state.sockets.setdefault(str(uid), set())
     mine.add(ws)
+
+    async def online():          # tells every server process this person has the app open, so no phone notification is needed
+        while True:
+            await app.state.redis.set(f"cg:online:{uid}", 1, ex=90)
+            await asyncio.sleep(30)
+    beat = asyncio.create_task(online())
     try:
         await ws.send_json({"type": "ready"})
         while True:
@@ -423,6 +461,9 @@ async def live(ws: WebSocket):
     except (WebSocketDisconnect, RuntimeError):
         pass
     finally:
+        beat.cancel()
         mine.discard(ws)
+        if not mine:
+            await app.state.redis.delete(f"cg:online:{uid}")
         if not mine and app.state.sockets.get(str(uid)) is mine:
             del app.state.sockets[str(uid)]
