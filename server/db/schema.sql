@@ -11,7 +11,8 @@ CREATE TABLE users (
 CREATE TABLE interests (
     id    int GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name  text NOT NULL UNIQUE CHECK (name = lower(trim(name)) AND length(name) BETWEEN 2 AND 40),
-    weight real NOT NULL DEFAULT 1   -- rarity: refreshed by refresh_weights()
+    weight real NOT NULL DEFAULT 1,  -- rarity: refreshed by refresh_weights()
+    embedding bytea                  -- 384 float32, compared when a new interest appears
 );
 
 CREATE TABLE user_interests (
