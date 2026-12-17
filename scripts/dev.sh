@@ -10,4 +10,4 @@ NEW=0; [ -d .local/pg ] || NEW=1
 .local/bin/redis-cli -p 6390 ping >/dev/null 2>&1 || ./scripts/redis.sh start
 .venv/bin/uvicorn app.main:app --app-dir server --host $HOST --port 8100 --workers 2 --log-level warning &
 trap 'kill %1; ./scripts/redis.sh stop; ./scripts/db.sh stop' EXIT
-cd mobile && EXPO_PUBLIC_API_URL=http://$IP:8100 npx expo start
+(cd mobile && EXPO_PUBLIC_API_URL=http://$IP:8100 npx expo start)

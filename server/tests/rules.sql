@@ -1,5 +1,7 @@
 -- Checks the matching and safety rules, then rolls everything back.
 BEGIN;
+DELETE FROM users;       -- only inside this transaction, so the checks start empty
+DELETE FROM interests;
 INSERT INTO users (id, name, token_hash, adult_confirmed_at)
 SELECT ('00000000-0000-0000-0000-00000000000' || n)::uuid, 'u' || n, n::text::bytea, now() FROM generate_series(1, 6) n;
 INSERT INTO interests (name) VALUES ('bouldering'), ('rock climbing'), ('music'), ('chess');
