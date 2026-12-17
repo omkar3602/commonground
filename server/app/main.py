@@ -1,5 +1,6 @@
 """CommonGround API. The rules about who may see, wave at or write to whom live in db/functions.sql."""
 import asyncio
+import base64
 import hashlib
 import json
 import logging
@@ -11,13 +12,15 @@ from uuid import UUID
 
 import asyncpg
 import redis.asyncio as aioredis
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from .grid import center
 from .interests import clean, interest_ids
+from .profile import clean_links, clean_photo
 
 DB = os.environ.get("CG_DB", "postgresql://commonground@127.0.0.1:5433/commonground")
 REDIS = os.environ.get("CG_REDIS", "redis://127.0.0.1:6390/0")
@@ -85,6 +88,14 @@ app.add_middleware(CORSMiddleware, allow_origins=os.environ.get("CG_ORIGINS", "h
                    allow_methods=["*"], allow_headers=["*"])
 
 
+@app.exception_handler(RequestValidationError)
+async def _invalid(_, e: RequestValidationError):
+    """Our own messages are written for people; the library's aren't."""
+    first = e.errors()[0]
+    own = first["type"] == "value_error"
+    return JSONResponse({"detail": first["msg"].removeprefix("Value error, ") if own else "Something isn’t filled in right"}, 422)
+
+
 @app.exception_handler(asyncpg.NoDataFoundError)
 async def _not_available(*_):
     # Same answer for blocked, gone and out of range, so nobody can tell they were blocked.
@@ -124,19 +135,29 @@ Text = lambda n: Annotated[str, StringConstraints(strip_whitespace=True, min_len
 class Profile(BaseModel):
     name: Text(40)
     bio: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
-    interests: list[str] = Field(min_length=1, max_length=10)
+    interests: list[str] = Field(min_length=1, max_length=20)
+    links: dict[str, str] = Field({}, max_length=7)
 
     @field_validator("interests")
     @classmethod
     def _clean(cls, v):
         v = list(dict.fromkeys(clean(x) for x in v))
         if any(not 2 <= len(x) <= 40 for x in v):
-            raise ValueError("each interest needs 2 to 40 characters")
+            raise ValueError("Each interest needs 2 to 40 characters")
         return v
+
+    @field_validator("links")
+    @classmethod
+    def _links(cls, v):
+        return clean_links(v)
 
 
 class SignUp(Profile):
     adult: Literal[True]      # "I am 18 or older"
+
+
+class Photo(BaseModel):
+    image: str = Field(max_length=8_000_000)      # base64
 
 
 class Presence(BaseModel):
@@ -180,8 +201,8 @@ async def sign_up(body: SignUp, request: Request):
     await limit("signup", request.client.host, SIGNUPS_PER_HOUR)
     token = secrets.token_urlsafe(32)      # only its hash is stored
     async with app.state.pool.acquire() as db, db.transaction():
-        uid = await db.fetchval("INSERT INTO users (name, bio, token_hash, adult_confirmed_at) VALUES ($1, $2, $3, now()) RETURNING id",
-                                body.name, body.bio, _hash(token))
+        uid = await db.fetchval("INSERT INTO users (name, bio, token_hash, links, adult_confirmed_at) VALUES ($1, $2, $3, $4, now()) RETURNING id",
+                                body.name, body.bio, _hash(token), body.links)
         await _set_interests(db, uid, body.interests)
     return {"id": uid, "token": token}
 
@@ -189,7 +210,7 @@ async def sign_up(body: SignUp, request: Request):
 @app.get("/me")
 async def get_me(me: Me):
     return dict(await app.state.pool.fetchrow(
-        """SELECT u.id, u.name, u.bio,
+        """SELECT u.id, u.name, u.bio, u.links, (SELECT id FROM photos WHERE user_id = u.id) AS photo_id,
                   (SELECT coalesce(array_agg(i.name ORDER BY i.name), '{}') FROM user_interests ui JOIN interests i ON i.id = ui.interest_id
                    WHERE ui.user_id = u.id) AS interests,
                   (SELECT expires_at FROM presence p WHERE p.user_id = u.id AND expires_at > now()) AS visible_until
@@ -200,8 +221,34 @@ async def get_me(me: Me):
 async def edit_me(body: Profile, me: Me):
     await limit("edit", me, 30)
     async with app.state.pool.acquire() as db, db.transaction():
-        await db.execute("UPDATE users SET name = $2, bio = $3 WHERE id = $1", me, body.name, body.bio)
+        await db.execute("UPDATE users SET name = $2, bio = $3, links = $4 WHERE id = $1", me, body.name, body.bio, body.links)
         await _set_interests(db, me, body.interests)
+
+
+@app.put("/me/photo")
+async def set_photo(body: Photo, me: Me):
+    await limit("photo", me, 20)
+    try:
+        jpeg = await asyncio.to_thread(lambda: clean_photo(base64.b64decode(body.image)))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    async with app.state.pool.acquire() as db, db.transaction():
+        await db.execute("DELETE FROM photos WHERE user_id = $1", me)
+        return {"photo_id": await db.fetchval("INSERT INTO photos (user_id, jpeg) VALUES ($1, $2) RETURNING id", me, jpeg)}
+
+
+@app.delete("/me/photo", status_code=204)
+async def remove_photo(me: Me):
+    await app.state.pool.execute("DELETE FROM photos WHERE user_id = $1", me)
+
+
+@app.get("/photos/{photo_id}")
+async def photo(photo_id: UUID):
+    """The random id is the key: it's only handed to people allowed to see the profile."""
+    jpeg = await app.state.pool.fetchval("SELECT jpeg FROM photos WHERE id = $1", photo_id)
+    if jpeg is None:
+        raise HTTPException(404, "not available")
+    return Response(jpeg, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @app.delete("/me", status_code=204)
@@ -294,7 +341,7 @@ async def wave(other: UUID, me: Me):
 async def waves(me: Me):
     """People who waved at me and whom I haven't waved back at."""
     return [dict(r) for r in await app.state.pool.fetch(
-        """SELECT u.id AS user_id, u.name, u.bio, coalesce(s.score, 0) AS score, coalesce(s.shared, '[]') AS shared
+        """SELECT u.id AS user_id, u.name, u.bio, (SELECT id FROM photos WHERE user_id = u.id) AS photo_id, coalesce(s.score, 0) AS score, coalesce(s.shared, '[]') AS shared
            FROM waves w JOIN users u ON u.id = w.from_user
            LEFT JOIN score_people($1, (SELECT array_agg(from_user) FROM waves WHERE to_user = $1)) s ON s.user_id = u.id
            WHERE w.to_user = $1 AND NOT EXISTS (SELECT 1 FROM waves b WHERE b.from_user = $1 AND b.to_user = w.from_user)
@@ -304,7 +351,7 @@ async def waves(me: Me):
 @app.get("/matches")
 async def matches(me: Me):
     return [dict(r) for r in await app.state.pool.fetch(
-        """SELECT m.id, u.id AS user_id, u.name, u.bio, l.body AS last_message, coalesce(l.created_at, m.created_at) AS active_at
+        """SELECT m.id, u.id AS user_id, u.name, u.bio, u.links, (SELECT id FROM photos WHERE user_id = u.id) AS photo_id, l.body AS last_message, coalesce(l.created_at, m.created_at) AS active_at
            FROM matches m JOIN users u ON u.id = CASE WHEN m.user_a = $1 THEN m.user_b ELSE m.user_a END
            LEFT JOIN LATERAL (SELECT body, created_at FROM messages WHERE match_id = m.id ORDER BY id DESC LIMIT 1) l ON true
            WHERE $1 IN (m.user_a, m.user_b) ORDER BY active_at DESC LIMIT 100""", me)]

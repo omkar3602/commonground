@@ -10,16 +10,24 @@ people wave.
 - **Location:** the phone turns its position into a cell about 500 m across and sends only the cell. Distances are
   measured between cell centres, and the database has no field for an exact position. You see others only while you
   are visible yourself, for four hours at most.
-- **Matching by meaning:** a small language model (all-MiniLM-L6-v2, running in the API process) compares each new
-  interest with the existing ones once, and similar pairs are stored. So "bouldering" finds "rock climbing", and a
+- **Interests:** people pick from 215 specific ready-made interests or add their own (up to 20). Which ready-made ones
+  are related is written by hand in `server/app/catalog.json`, because the model is unreliable on specific hobbies: it
+  links "skateboarding" with "paddleboarding" and misses "bouldering" with "top-rope climbing".
+- **Matching by meaning, for interests people add:** a small language model (all-MiniLM-L6-v2, running in the API process) compares each new
+  interest with the existing ones once, and similar pairs are stored. So "espresso tasting" finds "espresso", and a
   search makes no model call. Rare interests count more than common ones, and nearer people rank higher.
 - **The similarity cutoff (0.6)** comes from 50 hand-labelled pairs (`scripts/calibrate.py`): it accepted no wrong
   pair and found 52% of the similar ones. Lower cutoffs let in "rock climbing / rock music". The set is small and was
   also used to pick the cutoff, so expect worse on new interests.
+- **Photos and links:** photos are cropped and re-encoded on the server, which removes hidden data such as where they
+  were taken. Links (Instagram, LinkedIn, X, GitHub, TikTok, YouTube, website) are stored as usernames, so a link can only
+  go to that site, and others see them only after both people wave.
 - **Live chat:** messages are saved in Postgres and pushed over WebSockets. Redis passes them between API processes,
   so two people can be connected to different ones.
 - **Safety:** you can wave only at someone near you, at your event, or who waved first. Blocking removes the chat and
   hides both people from each other. Waves, moves, joins, messages and sign-ups are rate-limited.
+
+The app uses the phone's own tab bar, navigation, sheets, colours (light and dark) and vibration, through Expo Router.
 
 Stack: React Native (Expo), FastAPI, PostgreSQL 17, Redis, ONNX Runtime, k6.
 

@@ -1,8 +1,9 @@
 """Two server processes, real Postgres and Redis: one full meeting from sign-up to block."""
-import asyncio, json, os, subprocess, sys, time
+import asyncio, base64, io, json, os, subprocess, sys, time
 from pathlib import Path
 
 import httpx, pytest, websockets
+from PIL import Image
 
 ROOT = Path(__file__).parents[2]
 sys.path.insert(0, str(ROOT / "server"))
@@ -106,3 +107,38 @@ def test_limits_and_bad_input(servers):
     assert httpx.post(A + "/signup", json={"name": "Kid", "interests": ["tea"], "adult": False}).status_code == 422
     assert p.put("/presence", json={"cell_row": 99999, "cell_col": 0}).status_code == 422
     assert httpx.get(A + "/nearby").status_code == 401
+
+
+def test_photo_and_links(servers):
+    me, other = person(A, "Pic", ["origami"], (10.0, 10.0)), person(B, "Pal", ["origami"], (10.0, 10.0))
+    img, exif = Image.new("RGB", (900, 500), "teal"), Image.Exif()
+    exif.get_ifd(0x8825)[1] = "N"                     # a GPS tag
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", exif=exif)
+    assert b"Exif" in buf.getvalue()
+    pid = me.put("/me/photo", json={"image": base64.b64encode(buf.getvalue()).decode()}).json()["photo_id"]
+    got = httpx.get(f"{B}/photos/{pid}").content
+    assert Image.open(io.BytesIO(got)).size == (640, 640) and b"Exif" not in got
+    assert me.put("/me/photo", json={"image": base64.b64encode(b"<svg/>").decode()}).status_code == 422
+
+    profile = {"name": "Pic", "interests": ["origami"]}
+    links = {"instagram": "@pic.folds", "linkedin": "https://www.linkedin.com/in/pic-folds/", "x": "pic", "website": "example.com"}
+    assert me.put("/me", json={**profile, "links": links}).status_code == 204
+    assert me.get("/me").json()["links"] == {"instagram": "pic.folds", "linkedin": "pic-folds", "x": "pic", "website": "https://example.com"}
+    for bad in ({"website": "javascript:alert(1)"}, {"instagram": "https://evil.com/pic"}, {"x": "a b"}, {"myspace": "pic"}):
+        assert me.put("/me", json={**profile, "links": bad}).status_code == 422, bad
+
+    seen = other.get("/nearby").json()[0]
+    assert seen["photo_id"] == pid and "links" not in seen           # links wait until both have waved
+    other.post(f"/people/{me.uid}/wave")
+    me.post(f"/people/{other.uid}/wave")
+    assert other.get("/matches").json()[0]["links"]["instagram"] == "pic.folds"
+    assert me.delete("/me").status_code == 204 and httpx.get(f"{B}/photos/{pid}").status_code == 404
+
+
+def test_related_interests():
+    from app.interests import similarity
+    assert similarity("bouldering", "top-rope climbing", 0.3) == 0.7      # related by hand, whatever the model says
+    assert similarity("skateboarding", "paddleboarding", 0.7) == 0        # the model is wrong about this one
+    assert similarity("espresso tasting", "espresso", 0.8) == 0.8         # something a person typed: the model decides
+    assert similarity("espresso tasting", "chess", 0.2) == 0

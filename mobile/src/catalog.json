@@ -1,0 +1,704 @@
+{
+ "groups": [
+  {
+   "title": "Climbing & outdoors",
+   "icon": "🧗",
+   "items": [
+    "Bouldering",
+    "Top-rope climbing",
+    "Lead climbing",
+    "Day hiking",
+    "Backpacking",
+    "Trail running",
+    "Car camping",
+    "Kayaking",
+    "Paddleboarding",
+    "Fly fishing",
+    "Birdwatching",
+    "Stargazing",
+    "Foraging"
+   ]
+  },
+  {
+   "title": "Fitness",
+   "icon": "🏋️",
+   "items": [
+    "Powerlifting",
+    "Bodybuilding",
+    "CrossFit",
+    "Calisthenics",
+    "5K running",
+    "Marathon training",
+    "Road cycling",
+    "Mountain biking",
+    "Vinyasa yoga",
+    "Pilates",
+    "Lap swimming",
+    "Boxing",
+    "Brazilian jiu-jitsu",
+    "Muay Thai"
+   ]
+  },
+  {
+   "title": "Team & racket sports",
+   "icon": "🏀",
+   "items": [
+    "Pickup basketball",
+    "Pickup soccer",
+    "Beach volleyball",
+    "Cricket",
+    "Ultimate frisbee",
+    "Tennis",
+    "Pickleball",
+    "Badminton",
+    "Squash",
+    "Table tennis",
+    "Golf",
+    "Bowling"
+   ]
+  },
+  {
+   "title": "Winter & board sports",
+   "icon": "🏂",
+   "items": [
+    "Skiing",
+    "Snowboarding",
+    "Ice skating",
+    "Skateboarding",
+    "Surfing",
+    "Longboarding"
+   ]
+  },
+  {
+   "title": "Watching sports",
+   "icon": "🏟️",
+   "items": [
+    "NBA",
+    "NFL",
+    "Premier League",
+    "Champions League",
+    "Formula 1",
+    "MLB",
+    "NHL",
+    "UFC",
+    "IPL cricket",
+    "Grand Slam tennis"
+   ]
+  },
+  {
+   "title": "Music you listen to",
+   "icon": "🎧",
+   "items": [
+    "Indie rock",
+    "Hip-hop",
+    "R&B",
+    "House music",
+    "Techno",
+    "Jazz",
+    "Classical music",
+    "K-pop",
+    "Bollywood music",
+    "Metal",
+    "Country music",
+    "Afrobeats",
+    "Vinyl collecting",
+    "Live concerts",
+    "Music festivals"
+   ]
+  },
+  {
+   "title": "Making music",
+   "icon": "🎸",
+   "items": [
+    "Acoustic guitar",
+    "Electric guitar",
+    "Piano",
+    "Drums",
+    "Violin",
+    "Singing",
+    "Karaoke",
+    "DJing",
+    "Music production",
+    "Songwriting"
+   ]
+  },
+  {
+   "title": "Film & TV",
+   "icon": "🎬",
+   "items": [
+    "Sci-fi movies",
+    "Horror movies",
+    "Documentaries",
+    "Arthouse films",
+    "Anime",
+    "K-dramas",
+    "Sitcoms",
+    "True crime",
+    "Reality TV",
+    "Film-making"
+   ]
+  },
+  {
+   "title": "Books & writing",
+   "icon": "📚",
+   "items": [
+    "Fantasy novels",
+    "Science fiction books",
+    "Literary fiction",
+    "Mystery novels",
+    "History books",
+    "Biographies",
+    "Philosophy",
+    "Poetry",
+    "Creative writing",
+    "Journaling",
+    "Manga",
+    "Book clubs"
+   ]
+  },
+  {
+   "title": "Games",
+   "icon": "🎲",
+   "items": [
+    "Chess",
+    "Dungeons & Dragons",
+    "Strategy board games",
+    "Party games",
+    "Poker",
+    "Magic: The Gathering",
+    "Nintendo games",
+    "PC gaming",
+    "PlayStation games",
+    "Esports",
+    "Escape rooms",
+    "Trivia nights",
+    "Crosswords"
+   ]
+  },
+  {
+   "title": "Food",
+   "icon": "🍜",
+   "items": [
+    "Home cooking",
+    "Sourdough baking",
+    "Pastry baking",
+    "Barbecue",
+    "Ramen",
+    "Sushi",
+    "Street food",
+    "Indian cooking",
+    "Vegan cooking",
+    "Trying new restaurants",
+    "Fermentation",
+    "Meal prep"
+   ]
+  },
+  {
+   "title": "Drinks",
+   "icon": "☕",
+   "items": [
+    "Pour-over coffee",
+    "Espresso",
+    "Matcha",
+    "Loose-leaf tea",
+    "Craft beer",
+    "Homebrewing",
+    "Natural wine",
+    "Cocktail making",
+    "Whiskey tasting"
+   ]
+  },
+  {
+   "title": "Art & design",
+   "icon": "🎨",
+   "items": [
+    "Watercolor painting",
+    "Oil painting",
+    "Sketching",
+    "Digital illustration",
+    "Graphic design",
+    "Pottery",
+    "Street photography",
+    "Film photography",
+    "Landscape photography",
+    "Museum visits",
+    "Architecture",
+    "Calligraphy"
+   ]
+  },
+  {
+   "title": "Crafts & making",
+   "icon": "🧶",
+   "items": [
+    "Knitting",
+    "Crochet",
+    "Sewing",
+    "Woodworking",
+    "3D printing",
+    "Leatherwork",
+    "Jewelry making",
+    "Origami",
+    "LEGO",
+    "Model building"
+   ]
+  },
+  {
+   "title": "Tech",
+   "icon": "💻",
+   "items": [
+    "Web development",
+    "Mobile apps",
+    "Machine learning",
+    "Data engineering",
+    "Open source",
+    "Cybersecurity",
+    "Robotics",
+    "Arduino projects",
+    "Home automation",
+    "Mechanical keyboards",
+    "Game development",
+    "Hackathons"
+   ]
+  },
+  {
+   "title": "Work & ideas",
+   "icon": "💡",
+   "items": [
+    "Startups",
+    "Side projects",
+    "Product management",
+    "Personal finance",
+    "Investing",
+    "Public speaking",
+    "Economics",
+    "Psychology",
+    "Climate action",
+    "Space exploration",
+    "Podcasts"
+   ]
+  },
+  {
+   "title": "Going out",
+   "icon": "🪩",
+   "items": [
+    "Salsa dancing",
+    "Swing dancing",
+    "Hip-hop dance",
+    "Clubbing",
+    "Stand-up comedy",
+    "Improv",
+    "Musical theatre",
+    "Open mic nights",
+    "Brunch",
+    "Thrift shopping"
+   ]
+  },
+  {
+   "title": "Travel & culture",
+   "icon": "✈️",
+   "items": [
+    "Solo travel",
+    "Backpacking abroad",
+    "Road trips",
+    "National parks",
+    "Urban exploring",
+    "Learning Spanish",
+    "Learning Japanese",
+    "Learning Hindi",
+    "Language exchange",
+    "Local history"
+   ]
+  },
+  {
+   "title": "Home & nature",
+   "icon": "🪴",
+   "items": [
+    "Houseplants",
+    "Vegetable gardening",
+    "Interior design",
+    "Dogs",
+    "Cats",
+    "Aquariums",
+    "Beekeeping"
+   ]
+  },
+  {
+   "title": "Giving & wellbeing",
+   "icon": "🤝",
+   "items": [
+    "Volunteering",
+    "Animal rescue",
+    "Mentoring",
+    "Meditation",
+    "Breathwork",
+    "Sauna & cold plunge",
+    "Parenting"
+   ]
+  }
+ ],
+ "related": [
+  [
+   "Bouldering",
+   "Top-rope climbing",
+   "Lead climbing"
+  ],
+  [
+   "Day hiking",
+   "Backpacking",
+   "Trail running",
+   "National parks"
+  ],
+  [
+   "Backpacking",
+   "Car camping",
+   "National parks"
+  ],
+  [
+   "Kayaking",
+   "Paddleboarding"
+  ],
+  [
+   "Backpacking",
+   "Backpacking abroad",
+   "Solo travel"
+  ],
+  [
+   "Road trips",
+   "National parks",
+   "Car camping"
+  ],
+  [
+   "Powerlifting",
+   "Bodybuilding",
+   "CrossFit",
+   "Calisthenics"
+  ],
+  [
+   "5K running",
+   "Marathon training",
+   "Trail running"
+  ],
+  [
+   "Road cycling",
+   "Mountain biking"
+  ],
+  [
+   "Vinyasa yoga",
+   "Pilates",
+   "Meditation"
+  ],
+  [
+   "Meditation",
+   "Breathwork",
+   "Sauna & cold plunge"
+  ],
+  [
+   "Boxing",
+   "Muay Thai",
+   "UFC"
+  ],
+  [
+   "Brazilian jiu-jitsu",
+   "Muay Thai",
+   "UFC"
+  ],
+  [
+   "Pickup basketball",
+   "NBA"
+  ],
+  [
+   "Pickup soccer",
+   "Premier League",
+   "Champions League"
+  ],
+  [
+   "Cricket",
+   "IPL cricket"
+  ],
+  [
+   "Tennis",
+   "Pickleball",
+   "Badminton",
+   "Squash",
+   "Table tennis"
+  ],
+  [
+   "Tennis",
+   "Grand Slam tennis"
+  ],
+  [
+   "Skiing",
+   "Snowboarding"
+  ],
+  [
+   "Skateboarding",
+   "Longboarding"
+  ],
+  [
+   "Surfing",
+   "Paddleboarding"
+  ],
+  [
+   "NFL",
+   "MLB",
+   "NBA",
+   "NHL"
+  ],
+  [
+   "House music",
+   "Techno",
+   "DJing",
+   "Clubbing"
+  ],
+  [
+   "Live concerts",
+   "Music festivals",
+   "Indie rock"
+  ],
+  [
+   "Indie rock",
+   "Metal"
+  ],
+  [
+   "Jazz",
+   "Classical music"
+  ],
+  [
+   "K-pop",
+   "K-dramas"
+  ],
+  [
+   "Hip-hop",
+   "R&B",
+   "Hip-hop dance"
+  ],
+  [
+   "Acoustic guitar",
+   "Electric guitar"
+  ],
+  [
+   "Singing",
+   "Karaoke",
+   "Open mic nights"
+  ],
+  [
+   "Music production",
+   "DJing",
+   "Songwriting"
+  ],
+  [
+   "Songwriting",
+   "Poetry",
+   "Open mic nights"
+  ],
+  [
+   "Sci-fi movies",
+   "Science fiction books"
+  ],
+  [
+   "Arthouse films",
+   "Documentaries",
+   "Film-making"
+  ],
+  [
+   "Anime",
+   "Manga"
+  ],
+  [
+   "True crime",
+   "Mystery novels"
+  ],
+  [
+   "Fantasy novels",
+   "Science fiction books",
+   "Dungeons & Dragons"
+  ],
+  [
+   "Literary fiction",
+   "Book clubs",
+   "Creative writing"
+  ],
+  [
+   "History books",
+   "Biographies",
+   "Local history"
+  ],
+  [
+   "Creative writing",
+   "Poetry",
+   "Journaling"
+  ],
+  [
+   "Chess",
+   "Strategy board games"
+  ],
+  [
+   "Dungeons & Dragons",
+   "Magic: The Gathering",
+   "Strategy board games"
+  ],
+  [
+   "Party games",
+   "Trivia nights",
+   "Escape rooms"
+  ],
+  [
+   "Nintendo games",
+   "PC gaming",
+   "PlayStation games",
+   "Esports"
+  ],
+  [
+   "Home cooking",
+   "Indian cooking",
+   "Vegan cooking",
+   "Meal prep"
+  ],
+  [
+   "Sourdough baking",
+   "Pastry baking",
+   "Fermentation"
+  ],
+  [
+   "Ramen",
+   "Sushi",
+   "Street food",
+   "Trying new restaurants"
+  ],
+  [
+   "Trying new restaurants",
+   "Brunch"
+  ],
+  [
+   "Pour-over coffee",
+   "Espresso"
+  ],
+  [
+   "Matcha",
+   "Loose-leaf tea"
+  ],
+  [
+   "Craft beer",
+   "Homebrewing"
+  ],
+  [
+   "Natural wine",
+   "Cocktail making",
+   "Whiskey tasting"
+  ],
+  [
+   "Homebrewing",
+   "Fermentation"
+  ],
+  [
+   "Watercolor painting",
+   "Oil painting",
+   "Sketching"
+  ],
+  [
+   "Sketching",
+   "Digital illustration",
+   "Graphic design"
+  ],
+  [
+   "Street photography",
+   "Film photography",
+   "Landscape photography"
+  ],
+  [
+   "Architecture",
+   "Urban exploring",
+   "Interior design"
+  ],
+  [
+   "Museum visits",
+   "Local history",
+   "Architecture"
+  ],
+  [
+   "Knitting",
+   "Crochet",
+   "Sewing"
+  ],
+  [
+   "Woodworking",
+   "Leatherwork",
+   "Jewelry making"
+  ],
+  [
+   "3D printing",
+   "Arduino projects",
+   "Robotics"
+  ],
+  [
+   "LEGO",
+   "Model building"
+  ],
+  [
+   "Web development",
+   "Mobile apps",
+   "Open source",
+   "Hackathons"
+  ],
+  [
+   "Machine learning",
+   "Data engineering"
+  ],
+  [
+   "Arduino projects",
+   "Home automation",
+   "Robotics"
+  ],
+  [
+   "Startups",
+   "Side projects",
+   "Product management",
+   "Hackathons"
+  ],
+  [
+   "Personal finance",
+   "Investing",
+   "Economics"
+  ],
+  [
+   "Philosophy",
+   "Psychology"
+  ],
+  [
+   "Stargazing",
+   "Space exploration"
+  ],
+  [
+   "Salsa dancing",
+   "Swing dancing",
+   "Hip-hop dance"
+  ],
+  [
+   "Stand-up comedy",
+   "Improv"
+  ],
+  [
+   "Learning Spanish",
+   "Learning Japanese",
+   "Learning Hindi",
+   "Language exchange"
+  ],
+  [
+   "Houseplants",
+   "Vegetable gardening"
+  ],
+  [
+   "Dogs",
+   "Animal rescue"
+  ],
+  [
+   "Cats",
+   "Animal rescue"
+  ],
+  [
+   "Volunteering",
+   "Mentoring",
+   "Animal rescue"
+  ]
+ ]
+}

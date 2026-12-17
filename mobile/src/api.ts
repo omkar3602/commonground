@@ -4,11 +4,13 @@ import { Platform } from 'react-native';
 export const BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8100';
 
 export type Shared = { yours: string; theirs: string };
-export type Person = { user_id: string; name: string; bio: string; score: number; shared: Shared[]; distance_m?: number };
-export type Me = { id: string; name: string; bio: string; interests: string[]; visible_until: string | null };
+export type Links = Partial<Record<'instagram' | 'linkedin' | 'x' | 'github' | 'tiktok' | 'youtube' | 'website', string>>;
+export type Person = { user_id: string; name: string; bio: string; photo_id: string | null; score: number; shared: Shared[]; distance_m?: number };
+export type Me = { id: string; name: string; bio: string; links: Links; photo_id: string | null; interests: string[]; visible_until: string | null };
 export type Ev = { id: string; code: string; name: string; ends_at: string };
-export type Match = { id: string; user_id: string; name: string; bio: string; last_message: string | null };
+export type Match = { id: string; user_id: string; name: string; bio: string; links: Links; photo_id: string | null; last_message: string | null };
 export type Msg = { id: number; sender: string; body: string; created_at: string; match_id?: string };
+export const photoUrl = (id: string) => `${BASE}/photos/${id}`;
 export type Push = { type: 'ready' | 'wave' } | { type: 'match'; match_id: string } | ({ type: 'message'; match_id: string } & Msg);
 
 let token: string | null = null;

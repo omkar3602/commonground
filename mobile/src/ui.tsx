@@ -1,97 +1,133 @@
+import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
+import { SFSymbol, SymbolView } from 'expo-symbols';
 import { ReactNode, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
-import { api, Person } from './api';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { photoUrl, Shared } from './api';
+import { nice } from './catalog';
+import { c } from './theme';
 
-export const c = { ink: '#12211C', soft: '#566B63', bg: '#F1F5F3', card: '#FFFFFF', line: '#D9E3DE', accent: '#0B6E53', tint: '#DDF0E8', wave: '#FFCB52', bad: '#A93226' };
+const phone = Platform.OS !== 'web';
+export const buzz = {
+  tap: () => { if (phone) Haptics.selectionAsync(); },
+  press: () => { if (phone) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); },
+  done: () => { if (phone) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); },
+};
 
-export function Button({ title, onPress, kind = 'main', busy, disabled }: { title: string; onPress: () => void; kind?: 'main' | 'plain' | 'wave' | 'bad'; busy?: boolean; disabled?: boolean }) {
-  const off = busy || disabled;
+/** System alert on phones; the browser is only for development. */
+export function say(title: string, message?: string) {
+  if (phone) Alert.alert(title, message);
+  else console.warn(title, message);
+}
+export function confirm(title: string, message: string, action: string, go: () => void) {
+  if (phone) Alert.alert(title, message, [{ text: 'Cancel', style: 'cancel' }, { text: action, style: 'destructive', onPress: go }]);
+  else go();
+}
+
+export const Icon = ({ name, size = 22, color = c.accent }: { name: SFSymbol; size?: number; color?: any }) => <SymbolView name={name} size={size} tintColor={color} fallback={<View style={{ width: size, height: size }} />} />;
+
+export function Button({ title, icon, onPress, kind = 'filled', busy, disabled }: { title: string; icon?: SFSymbol; onPress: () => void; kind?: 'filled' | 'tinted' | 'plain' | 'danger'; busy?: boolean; disabled?: boolean }) {
+  const off = busy || disabled, color = kind === 'filled' ? c.onAccent : kind === 'danger' ? c.red : c.accent;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off }} disabled={off} onPress={onPress}
-      style={({ pressed }) => [s.button, s[kind], (pressed || off) && { opacity: 0.6 }]}>
-      {busy ? <ActivityIndicator color={kind === 'main' ? '#fff' : c.ink} /> : <Text style={[s.buttonText, kind === 'main' && { color: '#fff' }, kind === 'bad' && { color: c.bad }]}>{title}</Text>}
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={() => { buzz.press(); onPress(); }}
+      style={({ pressed }) => [s.button, kind === 'filled' && { backgroundColor: c.accent }, kind === 'tinted' && { backgroundColor: c.fill }, { opacity: off ? 0.4 : pressed ? 0.7 : 1 }]}>
+      {busy ? <ActivityIndicator color={color} /> : <>{icon && <Icon name={icon} size={20} color={color} />}<Text style={[s.buttonText, { color }]}>{title}</Text></>}
     </Pressable>
   );
 }
 
+export function Avatar({ id, name, size = 52 }: { id: string | null | undefined; name: string; size?: number }) {
+  const box = { width: size, height: size, borderRadius: size / 2 };
+  return id ? (
+    <Image source={photoUrl(id)} style={box} contentFit="cover" transition={150} accessibilityLabel={`Photo of ${name}`} />
+  ) : (
+    <View style={[box, { backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }]}>
+      <Text style={{ fontSize: size * 0.42, fontWeight: '600', color: c.soft }}>{name.trim().charAt(0).toUpperCase()}</Text>
+    </View>
+  );
+}
+
+/** A grouped list section, like in Settings. */
+export function Section({ title, note, children }: { title?: string; note?: string; children: ReactNode }) {
+  const rows = (Array.isArray(children) ? children.flat() : [children]).filter(Boolean);
+  return (
+    <View style={{ gap: 7 }}>
+      {title && <Text style={s.sectionTitle} accessibilityRole="header">{title}</Text>}
+      <View style={s.section}>
+        {rows.map((r, i) => <View key={(r as any)?.key ?? i}>{i > 0 && <View style={s.line} />}{r}</View>)}
+      </View>
+      {note && <Text style={s.sectionNote}>{note}</Text>}
+    </View>
+  );
+}
+
+export function Row({ title, detail, left, right, onPress, danger, chevron = !!onPress }: { title: string; detail?: string; left?: ReactNode; right?: ReactNode; onPress?: () => void; danger?: boolean; chevron?: boolean }) {
+  const body = (
+    <>
+      {left}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[s.body, danger && { color: c.red }]}>{title}</Text>
+        {!!detail && <Text style={s.small} numberOfLines={2}>{detail}</Text>}
+      </View>
+      {right}
+      {chevron && <Icon name="chevron.right" size={13} color={c.faint} />}
+    </>
+  );
+  return onPress ? <Pressable accessibilityRole="button" onPress={() => { buzz.tap(); onPress(); }} style={({ pressed }) => [s.row, pressed && { backgroundColor: c.fill }]}>{body}</Pressable> : <View style={s.row}>{body}</View>;
+}
+
 export function Field({ label, ...p }: { label: string } & TextInputProps) {
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={s.label}>{label}</Text>
-      <TextInput accessibilityLabel={label} placeholderTextColor="#7C8E87" {...p} style={[s.input, p.multiline && { minHeight: 72, textAlignVertical: 'top' }]} />
+    <View style={[s.row, p.multiline && { alignItems: 'flex-start' }]}>
+      <Text style={[s.body, { width: 96 }]}>{label}</Text>
+      <TextInput accessibilityLabel={label} placeholderTextColor={c.faint} clearButtonMode="while-editing" {...p} style={[s.body, { flex: 1, padding: 0 }, p.multiline && { minHeight: 66 }]} />
     </View>
   );
 }
 
-export const Note = ({ children, bad }: { children: ReactNode; bad?: boolean }) => <Text style={[s.note, bad && { color: c.bad }]}>{children}</Text>;
+export const reason = (x: Shared) => (x.yours === x.theirs ? nice(x.yours) : `${nice(x.theirs)} ~ your ${nice(x.yours)}`);
 
-export function away(m?: number) {
-  if (m === undefined) return null;
-  return m < 500 ? 'In your area' : `About ${m / 1000} km away`;
+export function Chip({ text, on, onPress }: { text: string; on?: boolean; onPress?: () => void }) {
+  return (
+    <Pressable disabled={!onPress} accessibilityRole={onPress ? 'button' : 'text'} accessibilityState={{ selected: !!on }} onPress={() => { buzz.tap(); onPress?.(); }}
+      style={({ pressed }) => [s.chip, { backgroundColor: on ? c.accent : c.fill, opacity: pressed ? 0.7 : 1 }]}>
+      <Text style={{ fontSize: 15, fontWeight: '500', color: on ? c.onAccent : c.text }}>{text}</Text>
+    </Pressable>
+  );
 }
 
-/** Someone you could meet: why you match, a wave, and block or report behind "More". */
-export function PersonCard({ p, waved, onWave, onGone, waveBack }: { p: Person; waved: boolean; onWave: () => Promise<void>; onGone: () => void; waveBack?: boolean }) {
-  const [more, setMore] = useState(false);
+export function Empty({ icon, title, text, children }: { icon: SFSymbol; title: string; text: string; children?: ReactNode }) {
+  return (
+    <View style={{ alignItems: 'center', gap: 10, paddingVertical: 48, paddingHorizontal: 24 }}>
+      <Icon name={icon} size={46} color={c.faint} />
+      <Text style={[s.heading, { textAlign: 'center' }]}>{title}</Text>
+      <Text style={[s.body, { color: c.soft, textAlign: 'center' }]}>{text}</Text>
+      {children && <View style={{ alignSelf: 'stretch', marginTop: 8 }}>{children}</View>}
+    </View>
+  );
+}
+
+export function useBusy() {
   const [busy, setBusy] = useState(false);
-  return (
-    <View style={s.card}>
-      <View style={s.row}>
-        <Text style={s.name}>{p.name}</Text>
-        <Text style={s.small}>{away(p.distance_m)}</Text>
-      </View>
-      {!!p.bio && <Text style={s.body}>{p.bio}</Text>}
-      <View style={s.chips}>
-        {p.shared.map((x) => (
-          <View key={x.yours} style={s.chip}>
-            <Text style={s.chipText}>{x.yours === x.theirs ? x.yours : `${x.theirs} ≈ your ${x.yours}`}</Text>
-          </View>
-        ))}
-      </View>
-      <View style={s.row}>
-        <Button kind="wave" title={waved ? 'Waved' : waveBack ? 'Wave back' : 'Wave'} disabled={waved} busy={busy}
-          onPress={async () => { setBusy(true); await onWave(); setBusy(false); }} />
-        <Button kind="plain" title={more ? 'Close' : 'More'} onPress={() => setMore(!more)} />
-      </View>
-      {more && <Safety userId={p.user_id} name={p.name} onGone={onGone} />}
-    </View>
-  );
-}
-
-export function Safety({ userId, name, onGone }: { userId: string; name: string; onGone: () => void }) {
-  const [reason, setReason] = useState('');
-  const [error, setError] = useState('');
-  const go = (path: string, body?: object) => api('POST', `/people/${userId}/${path}`, body).then(onGone, (e) => setError(e.message));
-  return (
-    <View style={s.safety}>
-      <Text style={s.small}>Blocking removes your chat and hides you from each other. {name} isn’t told.</Text>
-      <Button kind="bad" title={`Block ${name}`} onPress={() => go('block')} />
-      <Field label="What happened? (to report)" value={reason} onChangeText={setReason} maxLength={500} multiline />
-      <Button kind="bad" title="Report and block" disabled={!reason.trim()} onPress={() => go('report', { reason })} />
-      {!!error && <Note bad>{error}</Note>}
-    </View>
-  );
+  const run = async (job: () => Promise<unknown>) => {
+    setBusy(true);
+    try { await job(); } catch (e: any) { say('That didn’t work', e.message); } finally { setBusy(false); }
+  };
+  return [busy, run] as const;
 }
 
 export const s = StyleSheet.create({
-  button: { minHeight: 46, paddingHorizontal: 18, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  main: { backgroundColor: c.accent },
-  plain: { backgroundColor: 'transparent' },
-  wave: { backgroundColor: c.wave },
-  bad: { borderWidth: 1, borderColor: c.bad },
-  buttonText: { fontSize: 16, fontWeight: '600', color: c.ink },
-  label: { fontSize: 14, fontWeight: '600', color: c.ink },
-  input: { backgroundColor: c.card, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 12, fontSize: 16, color: c.ink },
-  note: { fontSize: 15, lineHeight: 21, color: c.soft },
-  card: { backgroundColor: c.card, borderRadius: 16, padding: 16, gap: 12, borderWidth: 1, borderColor: c.line },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  name: { fontSize: 20, fontWeight: '700', color: c.ink, flexShrink: 1 },
-  small: { fontSize: 14, color: c.soft },
-  body: { fontSize: 16, lineHeight: 22, color: c.ink },
+  page: { padding: 16, paddingBottom: 40, gap: 24, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  button: { minHeight: 50, borderRadius: 14, borderCurve: 'continuous', paddingHorizontal: 20, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  buttonText: { fontSize: 17, fontWeight: '600' },
+  section: { backgroundColor: c.cell, borderRadius: 12, borderCurve: 'continuous', overflow: 'hidden' },
+  sectionTitle: { fontSize: 20, fontWeight: '700', color: c.text },
+  sectionNote: { fontSize: 13, lineHeight: 18, color: c.soft, paddingHorizontal: 16 },
+  line: { height: StyleSheet.hairlineWidth, backgroundColor: c.line, marginLeft: 16 },
+  row: { minHeight: 46, paddingHorizontal: 16, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  heading: { fontSize: 20, fontWeight: '700', color: c.text },
+  body: { fontSize: 17, lineHeight: 22, color: c.text },
+  small: { fontSize: 15, lineHeight: 20, color: c.soft },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { backgroundColor: c.tint, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  chipText: { fontSize: 14, color: c.accent, fontWeight: '600' },
-  safety: { gap: 12, borderTopWidth: 1, borderColor: c.line, paddingTop: 12 },
-  title: { fontSize: 30, fontWeight: '800', color: c.ink, letterSpacing: -0.5 },
-  page: { padding: 20, gap: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  chip: { borderRadius: 18, paddingHorizontal: 13, minHeight: 36, justifyContent: 'center' },
 });

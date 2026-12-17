@@ -1,3 +1,7 @@
+-- These two changed the columns they return, which CREATE OR REPLACE can't do.
+DROP FUNCTION IF EXISTS nearby(uuid, int, int);
+DROP FUNCTION IF EXISTS event_people(uuid, uuid, int);
+
 -- Rare interests say more about two people than common ones.
 CREATE OR REPLACE FUNCTION refresh_weights() RETURNS void LANGUAGE sql AS $$
     UPDATE interests i
@@ -38,7 +42,7 @@ $$;
 
 -- People around the viewer. You only see others while you are visible yourself.
 CREATE OR REPLACE FUNCTION nearby(viewer uuid, radius_m int DEFAULT 2000, max_rows int DEFAULT 30)
-RETURNS TABLE (user_id uuid, name text, bio text, distance_m int, score real, shared jsonb)
+RETURNS TABLE (user_id uuid, name text, bio text, photo_id uuid, distance_m int, score real, shared jsonb)
 LANGUAGE sql STABLE AS $$
     WITH me AS MATERIALIZED (
         SELECT * FROM presence WHERE presence.user_id = viewer AND expires_at > now()
@@ -63,15 +67,15 @@ LANGUAGE sql STABLE AS $$
         ORDER BY s.score / (1 + c.d / 2000) DESC, s.user_id
         LIMIT max_rows
     )
-    SELECT u.id, u.name, u.bio, (round(r.d / 500) * 500)::int, r.score, r.shared
+    SELECT u.id, u.name, u.bio, (SELECT ph.id FROM photos ph WHERE ph.user_id = u.id), (round(r.d / 500) * 500)::int, r.score, r.shared
     FROM ranked r JOIN users u ON u.id = r.user_id
     ORDER BY r.score / (1 + r.d / 2000) DESC, u.id;
 $$;
 
 -- Who at this event shares my interests. Members only, until the event ends.
 CREATE OR REPLACE FUNCTION event_people(viewer uuid, ev uuid, max_rows int DEFAULT 30)
-RETURNS TABLE (user_id uuid, name text, bio text, score real, shared jsonb) LANGUAGE sql STABLE AS $$
-    SELECT u.id, u.name, u.bio, s.score, s.shared
+RETURNS TABLE (user_id uuid, name text, bio text, photo_id uuid, score real, shared jsonb) LANGUAGE sql STABLE AS $$
+    SELECT u.id, u.name, u.bio, (SELECT ph.id FROM photos ph WHERE ph.user_id = u.id), s.score, s.shared
     FROM score_people(viewer, (
         SELECT array_agg(m.user_id) FROM event_members m JOIN events e ON e.id = m.event_id
         WHERE m.event_id = ev AND e.ends_at > now() AND m.user_id <> viewer AND NOT is_blocked(viewer, m.user_id)
