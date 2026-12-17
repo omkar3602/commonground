@@ -29,13 +29,15 @@ python -m pytest server/tests
 
 ## Speed
 
-`loadtest/seed.sql` creates 100,000 simulated visible people in one city; `loadtest/nearby.pgbench` runs nearby
-searches (2 km, top 30). The median search covers about 4,000 people. Measured in the database only, without the API,
-on an 8 GB M2 that also ran the benchmark, 15 seconds each:
+`loadtest/seed.sql` puts 100,000 simulated, visible people in one city. `loadtest/api.js` (k6) acts as their phones:
+75% look around (2 km, top 30), 20% update their visibility, 5% wave. Four API processes, Postgres, Redis and k6 all
+shared one 8 GB M2 laptop, 45 seconds per rate, no failed requests:
 
-| Clients | Searches/s | p50 | p95 | p99 |
-|---|---|---|---|---|
-| 1 | 54 | 18 ms | 33 ms | 38 ms |
-| 8 | 255 | 30 ms | 58 ms | 73 ms |
+| Requests/s | Nearby p50 | Nearby p95 | Nearby p99 |
+|---|---|---|---|
+| 52 | 20 ms | 34 ms | 38 ms |
+| 104 | 20 ms | 36 ms | 167 ms |
+| 154 | 26 ms | 575 ms | 1.2 s |
 
-The people and interests are simulated, so this says nothing about how good the matches are.
+About 100 requests a second is the comfortable limit on this machine. The people are simulated, so this says nothing
+about how good the matches are.
