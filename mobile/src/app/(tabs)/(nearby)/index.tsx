@@ -1,11 +1,12 @@
 import * as Location from 'expo-location';
-import { RefreshControl, ScrollView, Text } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Radar } from '../../../Logo';
 import { api, Person } from '../../../api';
 import { toCell } from '../../../grid';
 import { PeopleList } from '../../../people';
 import { useLoad, useSession } from '../../../session';
 import { c } from '../../../theme';
-import { Button, Empty, Icon, Row, s, Section, useBusy } from '../../../ui';
+import { Avatar, Button, Empty, Icon, s, useBusy } from '../../../ui';
 
 async function appear() {
   if (!(await Location.requestForegroundPermissionsAsync()).granted) throw new Error('Allow location in Settings to find people nearby. Events work without it.');
@@ -25,18 +26,22 @@ export default function Nearby() {
       refreshControl={until ? <RefreshControl refreshing={people.pulling} onRefresh={() => people.pull(async () => { await appear(); await refreshMe(); })} /> : undefined}>
       {until ? (
         <>
-          <Section note="Pull down to update your area and look again.">
-            <Row title="You’re visible" detail={`Until ${until.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`} left={<Icon name="eye.fill" />} />
-            <Row title="Hide me now" onPress={hide} chevron={false} danger />
-          </Section>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.cell, borderRadius: 16, borderCurve: 'continuous', paddingVertical: 12, paddingHorizontal: 14 }}>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.live }} />
+            <Text style={[s.body, { flex: 1 }]}>Visible until <Text style={{ fontWeight: '700' }}>{until.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text></Text>
+            <Pressable accessibilityRole="button" onPress={hide} hitSlop={8}><Text style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>Hide me</Text></Pressable>
+          </View>
           {!!people.error && <Text style={[s.small, { color: c.red }]}>{people.error}</Text>}
-          {!!people.data?.length && <PeopleList title="Around you" people={people.data} />}
-          {people.data?.length === 0 && <Empty icon="person.2" title="Nobody yet" text="No one around you shares your interests right now. Adding a few more interests helps." />}
+          {!!people.data?.length && <PeopleList title={`${people.data.length} ${people.data.length === 1 ? 'person' : 'people'} around you`} people={people.data} />}
+          {people.data?.length === 0 && <Empty icon="person.2" title="Quiet around here" text="No one nearby shares your interests right now. Pull down to look again, or add a few more interests." />}
         </>
       ) : (
-        <Empty icon="location.circle" title="See who’s around" text="You’ll be visible for an hour. People see your rough distance, never where you are.">
-          <Button title="I’m around" icon="location.fill" onPress={show} busy={busy} />
-        </Empty>
+        <View style={{ alignItems: 'center', gap: 14, paddingTop: 36 }}>
+          <Radar size={220}>{me ? <Avatar id={me.photo_id} name={me.name} size={76} /> : <Icon name="location.fill" size={40} />}</Radar>
+          <Text style={[s.title, { fontSize: 28, textAlign: 'center' }]}>See who’s around</Text>
+          <Text style={[s.body, { color: c.soft, textAlign: 'center', maxWidth: 320 }]}>For the next hour, people nearby who like what you like can find you. They see a rough distance, never where you are.</Text>
+          <View style={{ alignSelf: 'stretch', marginTop: 8 }}><Button title="I’m around" icon="location.fill" onPress={show} busy={busy} /></View>
+        </View>
       )}
     </ScrollView>
   );

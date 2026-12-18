@@ -36,13 +36,16 @@ export function Button({ title, icon, onPress, kind = 'filled', busy, disabled }
   );
 }
 
+/** Placeholder colours for people without a photo, picked from the name so a person keeps theirs. */
+const WARM = ['#E0794F', '#D4A24C', '#7FA36B', '#5E9C9A', '#7C83C9', '#C46F9B', '#B9835A'];
+
 export function Avatar({ id, name, size = 52 }: { id: string | null | undefined; name: string; size?: number }) {
   const box = { width: size, height: size, borderRadius: size / 2 };
   return id ? (
     <Image source={photoUrl(id)} style={box} contentFit="cover" transition={150} accessibilityLabel={`Photo of ${name}`} />
   ) : (
-    <View style={[box, { backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }]}>
-      <Text style={{ fontSize: size * 0.42, fontWeight: '600', color: c.soft }}>{name.trim().charAt(0).toUpperCase()}</Text>
+    <View style={[box, { backgroundColor: WARM[[...name].reduce((h, ch) => h + ch.charCodeAt(0), 0) % WARM.length], alignItems: 'center', justifyContent: 'center' }]}>
+      <Text style={{ fontSize: size * 0.42, fontWeight: '700', color: '#fff' }}>{name.trim().charAt(0).toUpperCase()}</Text>
     </View>
   );
 }
@@ -87,11 +90,11 @@ export function Field({ label, ...p }: { label: string } & TextInputProps) {
 
 export const reason = (x: Shared) => (x.yours === x.theirs ? nice(x.yours) : `${nice(x.theirs)} ~ your ${nice(x.yours)}`);
 
-export function Chip({ text, on, onPress }: { text: string; on?: boolean; onPress?: () => void }) {
+export function Chip({ text, on, onPress, soft, small }: { text: string; on?: boolean; onPress?: () => void; soft?: boolean; small?: boolean }) {
   return (
     <Pressable disabled={!onPress} accessibilityRole={onPress ? 'button' : 'text'} accessibilityState={{ selected: !!on }} onPress={() => { buzz.tap(); onPress?.(); }}
-      style={({ pressed }) => [s.chip, { backgroundColor: on ? c.accent : c.fill, opacity: pressed ? 0.7 : 1 }]}>
-      <Text style={{ fontSize: 15, fontWeight: '500', color: on ? c.onAccent : c.text }}>{text}</Text>
+      style={({ pressed }) => [s.chip, { backgroundColor: on ? c.accent : soft ? c.tint : c.fill, opacity: pressed ? 0.7 : 1 }, small && s.chipSmall]}>
+      <Text style={{ fontSize: small ? 13 : 15, fontWeight: '600', color: on ? c.onAccent : soft ? c.accent : c.text }}>{text}</Text>
     </Pressable>
   );
 }
@@ -130,4 +133,7 @@ export const s = StyleSheet.create({
   small: { fontSize: 15, lineHeight: 20, color: c.soft },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 18, paddingHorizontal: 13, minHeight: 36, justifyContent: 'center' },
+  chipSmall: { minHeight: 26, paddingHorizontal: 10, borderRadius: 13 },
+  card: { backgroundColor: c.cell, borderRadius: 18, borderCurve: 'continuous', padding: 14, flexDirection: 'row', gap: 14, alignItems: 'center', boxShadow: '0 1px 3px rgba(60,30,10,0.08)' },
+  title: { fontSize: 34, fontWeight: '800', letterSpacing: -0.5, color: c.text },
 });

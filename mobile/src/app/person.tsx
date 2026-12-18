@@ -25,12 +25,12 @@ export default function PersonSheet() {
     <ScrollView contentContainerStyle={[s.page, { paddingTop: 32 }]}>
       <View style={{ alignItems: 'center', gap: 8 }}>
         <Avatar id={p.photo_id} name={p.name} size={128} />
-        <Text style={{ fontSize: 28, fontWeight: '700', color: c.text }}>{p.name}</Text>
+        <Text style={[s.title, { fontSize: 30 }]}>{p.name}</Text>
         {p.distance_m !== undefined && <Text style={s.small}>{away(p.distance_m)}</Text>}
         {!!p.bio && <Text style={[s.body, { textAlign: 'center' }]}>{p.bio}</Text>}
       </View>
       <Button title={done ? 'Waved' : p.waveBack ? 'Wave back' : 'Wave'} icon={done ? 'checkmark' : 'hand.wave.fill'} onPress={wave} busy={busy} disabled={done} />
-      {!!p.shared.length && <Section title="In common"><View style={[s.chips, { padding: 16 }]}>{p.shared.map((x) => <Chip key={x.yours} text={reason(x)} />)}</View></Section>}
+      {!!p.shared.length && <Section title="In common"><View style={[s.chips, { padding: 16 }]}>{p.shared.map((x) => <Chip key={x.yours} text={reason(x)} soft />)}</View></Section>}
       <Safety userId={p.user_id} name={p.name} onGone={router.back} />
     </ScrollView>
   );

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
+import { Logo } from '../Logo';
 import { api, saveToken } from '../api';
 import { InterestPicker } from '../InterestPicker';
 import { pickPhoto } from '../photo';
@@ -27,12 +28,13 @@ export default function Welcome() {
         {step === 0 ? (
           <>
             <View style={{ alignItems: 'center', gap: 14 }}>
+              <Logo size={44} />
               <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Change photo' : 'Add a photo'} onPress={() => run(async () => { const p = await pickPhoto(); if (p) setPhoto(p); })}
                 style={{ width: 112, height: 112, borderRadius: 56, overflow: 'hidden', backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
                 {photo ? <Image source={photo.uri} style={{ width: 112, height: 112 }} /> : <><Icon name="camera.fill" size={30} /><Text style={[s.small, { color: c.accent }]}>Add photo</Text></>}
               </Pressable>
-              <Text style={{ fontSize: 34, fontWeight: '700', color: c.text }}>CommonGround</Text>
-              <Text style={[s.body, { color: c.soft, textAlign: 'center' }]}>Meet people around you who like what you like.</Text>
+              <Text style={s.title}>CommonGround</Text>
+              <Text style={[s.body, { color: c.soft, textAlign: 'center', maxWidth: 300 }]}>Meet people around you who like what you like.</Text>
             </View>
             <Section note="Your phone shares only a rough area, about 500 m across, and only while you choose to be visible.">
               <Field label="First name" placeholder="Required" value={name} onChangeText={setName} maxLength={40} autoComplete="given-name" textContentType="givenName" />
@@ -41,7 +43,7 @@ export default function Welcome() {
           </>
         ) : (
           <>
-            <Text style={{ fontSize: 34, fontWeight: '700', color: c.text }}>What are you into?</Text>
+            <Text style={s.title}>What are you into?</Text>
             <InterestPicker value={likes} onChange={setLikes} />
           </>
         )}
