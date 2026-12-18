@@ -17,6 +17,12 @@ jobs:
         with: {python-version: "3.12"}
       - run: sudo apt-get install -y postgresql-client redis-tools
       - run: mkdir -p .local/bin && ln -s "$(which redis-cli)" .local/bin/redis-cli
+      - name: Interest model (all-MiniLM-L6-v2, the same files used locally)
+        run: |
+          mkdir -p .local/model && cd .local/model
+          H=https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main
+          curl -sSfL -o tokenizer.json $H/tokenizer.json
+          curl -sSfL -o model_qint8_arm64.onnx $H/onnx/model_qint8_arm64.onnx
       - run: python -m venv .venv && .venv/bin/pip install -r server/requirements.lock
       - run: cd server && PG_BIN=/usr/bin ../.venv/bin/python -m pytest -q tests
   mobile:
