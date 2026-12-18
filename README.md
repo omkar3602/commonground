@@ -5,6 +5,18 @@ people wave.
 
 **Status:** the API and app work end to end in a browser. Not yet tried on a real phone, and not deployed.
 
+## Architecture
+
+```mermaid
+flowchart LR
+  APP["Expo app<br>(iOS, Android, web)"] -->|REST: profile, nearby, waves| API1["FastAPI"]
+  APP <-->|WebSocket: chat, heartbeat| API2["FastAPI<br>(any process)"]
+  API1 & API2 --> PG[("Postgres 17<br>users, 500 m cells, interests,<br>waves, messages")]
+  API1 & API2 <-->|pub/sub, rate limits, online| R[("Redis")]
+  API1 --> ONNX["MiniLM (ONNX)<br>similar interests, once per new interest"]
+  API1 -->|waves, messages| EXPO["Expo push service"] --> APP
+```
+
 ## How it works
 
 - **Location:** the phone turns its position into a cell about 500 m across and sends only the cell. Distances are
@@ -70,4 +82,4 @@ about how good the matches are.
 ## Before real users
 
 Accounts live on one phone and can't be recovered, age is self-declared, nobody reviews reports or interest names yet,
-and there are no notifications while the app is closed.
+and push notifications haven't been tried on a real phone yet.
