@@ -5,6 +5,11 @@ people wave.
 
 **Status:** the API and app work end to end in a browser. Not yet tried on a real phone, and not deployed.
 
+<p align="center">
+  <img src="docs/welcome.png" width="250" alt="Sign-up screen">
+  <img src="docs/nearby.png" width="250" alt="People nearby, each with the interests you share">
+</p>
+
 ## Architecture
 
 ```mermaid
