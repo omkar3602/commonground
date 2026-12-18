@@ -8,6 +8,7 @@ people wave.
 <p align="center">
   <img src="docs/welcome.png" width="250" alt="Sign-up screen">
   <img src="docs/nearby.png" width="250" alt="People nearby, each with the interests you share">
+  <img src="docs/waves.png" width="250" alt="Someone who waved at you">
 </p>
 
 ## Architecture
